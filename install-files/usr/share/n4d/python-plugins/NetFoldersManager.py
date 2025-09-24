@@ -8,12 +8,29 @@ import subprocess
 import stat
 import grp
 import pwd
-import imp
+
+# Deprecated python >= 3.12
+# import imp
+import importlib.util
+import sys
+
 import threading
 import n4d.responses
 import n4d.server.core
-sambaparser=imp.load_source("SambaParser","/usr/share/n4d/python-plugins/support/sambaparser.py")
 
+# Deprecated python >= 3.12
+# sambaparser=imp.load_source("SambaParser","/usr/share/n4d/python-plugins/support/sambaparser.py")
+
+def load_source(name,path):
+    spec = importlib.util.spec_from_file_location(name,path)
+    if spec is None:
+        raise FileNotFoundError(f"Unable to load module from {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+sambaparser=load_source("SambaParser","/usr/share/n4d/python-plugins/support/sambaparser.py")
 
 class NetFoldersManager:
 
@@ -108,7 +125,7 @@ class NetFoldersManager:
 	def get_acl_info(self,path):
 		
 		info={}
-		regex="(\w+:|\A)(user|group|mask|other):([a-zA-Z0-9\-]*):([r|w|x|\-]{1,3})\s*[#]*(\S+)*\Z"
+		regex=r"(\w+:|\A)(user|group|mask|other):([a-zA-Z0-9\-]*):([r|w|x|\-]{1,3})\s*[#]*(\S+)*\Z"
 		os.environ["LANG"]="C"
 		p=subprocess.Popen(["getfacl","-n",path],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
 		out=p.communicate()[0]
